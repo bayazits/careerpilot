@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import pdf from "pdf-parse/lib/pdf-parse.js";
-import mammoth from "mammoth";
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+import { extractCvText, validateCvFile } from "@/lib/cv";
 
 const analysisSchema = {
   type: "object",
@@ -154,25 +151,6 @@ ${jobDescription}
   return JSON.parse(response.text);
 }
 
-async function extractText(file: File): Promise<string> {
-  const buffer = Buffer.from(await file.arrayBuffer());
-
-  if (file.type === "application/pdf") {
-    const result = await pdf(buffer);
-    return result.text;
-  }
-
-  if (
-    file.type ===
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-  ) {
-    const result = await mammoth.extractRawText({ buffer });
-    return result.value;
-  }
-
-  throw new Error("Unsupported file format.");
-}
-
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
@@ -187,20 +165,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (cvFile.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { error: "CV file must be smaller than 10 MB." },
-        { status: 400 }
-      );
-    }
+    const cvValidationError = validateCvFile(cvFile);
 
-    if (
-      !["application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      ].includes(cvFile.type)
-    ) {
+    if (cvValidationError) {
       return NextResponse.json(
-        { error: "Only PDF and DOCX files are supported." },
+        { error: cvValidationError },
         { status: 400 }
       );
     }
@@ -215,7 +184,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const cvText = await extractText(cvFile);
+    const cvText = await extractCvText(cvFile);
 
     if (!cvText.trim()) {
       return NextResponse.json(

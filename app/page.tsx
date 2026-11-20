@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import CoverLetterBuilder from "./components/CoverLetterBuilder";
 
 type ParseResult = {
   cv: {
@@ -326,6 +327,8 @@ export default function Home() {
             {result.analysis.rewrittenSkills.rationale}
           </p>
         </section>
+
+        <CoverLetterBuilder jobDescription={jobDescription} />
       </div>
     )}
 
