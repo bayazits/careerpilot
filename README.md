@@ -2,6 +2,16 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+Create `.env.local` from `.env.example`, then add a Gemini API key from
+[Google AI Studio](https://aistudio.google.com/apikey):
+
+```bash
+GEMINI_API_KEY=your_google_ai_studio_api_key
+```
+
+The key is read only by the server-side route and must not use a `NEXT_PUBLIC_`
+prefix. Restart the development server after changing environment variables.
+
 First, run the development server:
 
 ```bash
