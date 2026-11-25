@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { extractCvText, validateCvFile } from "@/lib/cv";
+import { getAppLogger, toError } from "@/lib/logging/logger";
+
+const logger = getAppLogger("application-analysis");
 
 const analysisSchema = {
   type: "object",
@@ -152,6 +155,8 @@ ${jobDescription}
 }
 
 export async function POST(request: NextRequest) {
+  const startedAt = performance.now();
+
   try {
     const formData = await request.formData();
 
@@ -195,6 +200,13 @@ export async function POST(request: NextRequest) {
 
     const analysis = await analyzeApplication(cvText, jobDescription);
 
+    logger.info("Application analysis completed", {
+      route: "/api",
+      durationMs: Math.round(performance.now() - startedAt),
+      cvCharacterCount: cvText.length,
+      jobDescriptionCharacterCount: jobDescription.length,
+    });
+
     return NextResponse.json({
       success: true,
       cv: {
@@ -208,7 +220,10 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error("Application analysis error:", error);
+    logger.error(toError(error), {
+      route: "/api",
+      durationMs: Math.round(performance.now() - startedAt),
+    });
 
     if (error instanceof Error && error.message.includes("GEMINI_API_KEY")) {
       return NextResponse.json(

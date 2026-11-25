@@ -12,6 +12,23 @@ GEMINI_API_KEY=your_google_ai_studio_api_key
 The key is read only by the server-side route and must not use a `NEXT_PUBLIC_`
 prefix. Restart the development server after changing environment variables.
 
+### Logging and observability
+
+Server logs use [LogTape](https://logtape.org/) and are always written to the
+console. To also send them to Better Stack, create a Logs source and add its
+credentials to `.env.local`:
+
+```bash
+BETTER_STACK_SOURCE_TOKEN=your_source_token
+BETTER_STACK_INGESTING_HOST=your_ingesting_host
+```
+
+Both values are available on the Better Stack source setup page. The
+integration records operational metadata and exceptions, but does not log CV
+content, job descriptions, generated letters, or credentials. Use the `route`,
+`durationMs`, `level`, and `category` fields for Live tail queries, dashboards,
+and alerts.
+
 First, run the development server:
 
 ```bash

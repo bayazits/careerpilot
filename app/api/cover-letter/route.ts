@@ -1,6 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 import { extractCvText, validateCvFile } from "@/lib/cv";
+import { getAppLogger, toError } from "@/lib/logging/logger";
+
+const logger = getAppLogger("cover-letter");
 
 const coverLetterSchema = {
   type: "object",
@@ -132,6 +135,8 @@ ${jobDescription}
 }
 
 export async function POST(request: NextRequest) {
+  const startedAt = performance.now();
+
   try {
     const formData = await request.formData();
     const updatedCv = formData.get("updatedCv");
@@ -176,9 +181,21 @@ export async function POST(request: NextRequest) {
       jobDescription,
       includeMobilityStatement
     );
+
+    logger.info("Cover letter generated", {
+      route: "/api/cover-letter",
+      durationMs: Math.round(performance.now() - startedAt),
+      cvCharacterCount: cvText.length,
+      jobDescriptionCharacterCount: jobDescription.length,
+      includeMobilityStatement,
+    });
+
     return NextResponse.json({ success: true, coverLetter });
   } catch (error) {
-    console.error("Cover letter generation error:", error);
+    logger.error(toError(error), {
+      route: "/api/cover-letter",
+      durationMs: Math.round(performance.now() - startedAt),
+    });
 
     if (error instanceof Error && error.message.includes("GEMINI_API_KEY")) {
       return NextResponse.json(

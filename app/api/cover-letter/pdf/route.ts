@@ -2,6 +2,9 @@ import path from "node:path";
 import pdfMake from "pdfmake";
 import type { TDocumentDefinitions } from "pdfmake/interfaces";
 import type { CoverLetterPdfRequest } from "@/lib/cover-letter";
+import { getAppLogger, toError } from "@/lib/logging/logger";
+
+const logger = getAppLogger("cover-letter-pdf");
 
 const fontDirectory = path.join(
   process.cwd(),
@@ -30,6 +33,8 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 export async function POST(request: Request) {
+  const startedAt = performance.now();
+
   try {
     const payload = (await request.json()) as Partial<CoverLetterPdfRequest>;
     const contact = payload.contact;
@@ -87,6 +92,12 @@ export async function POST(request: Request) {
       .replace(/^-|-$/g, "")
       .toLowerCase();
 
+    logger.info("Cover letter PDF generated", {
+      route: "/api/cover-letter/pdf",
+      durationMs: Math.round(performance.now() - startedAt),
+      pdfByteCount: pdfBuffer.length,
+    });
+
     return new Response(new Uint8Array(pdfBuffer), {
       headers: {
         "Content-Type": "application/pdf",
@@ -95,7 +106,10 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
-    console.error("Cover letter PDF generation error:", error);
+    logger.error(toError(error), {
+      route: "/api/cover-letter/pdf",
+      durationMs: Math.round(performance.now() - startedAt),
+    });
     return Response.json(
       { error: "Cover letter PDF generation failed." },
       { status: 500 }
